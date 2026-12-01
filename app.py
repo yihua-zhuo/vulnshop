@@ -3,6 +3,7 @@ import pickle
 import subprocess
 import sqlite3
 import secrets
+from urllib.parse import urljoin, urlsplit
 
 from xml.parsers.expat import ParserCreate as _ExpatCreate
 from urllib.request import urlopen
@@ -288,6 +289,13 @@ def download():
 @app.route("/redirect")
 def go():
     target = request.args.get("url", "/")
+    try:
+        destination = urlsplit(urljoin(request.host_url, target))
+        if (destination.scheme != request.scheme
+                or destination.netloc.lower() != request.host.lower()):
+            target = "/"
+    except ValueError:
+        target = "/"
     return redirect(target)
 
 @app.route("/admin")
@@ -302,7 +310,7 @@ def admin_dashboard():
 def admin_ping():
     host = request.form.get("host", "")
     out = subprocess.run(
-        f"ping -c 1 {host}", shell=True, capture_output=True, text=True
+        ["ping", "-c", "1", host], capture_output=True, text=True
     )
     return Response(
         f"<pre>STDOUT:\n{out.stdout}\nSTDERR:\n{out.stderr}</pre>",

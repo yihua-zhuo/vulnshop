@@ -2,8 +2,11 @@ import sqlite3
 
 from db import get_conn
 
+_ORDERINGS = {"name": "name", "price": "price"}
+
 
 def save_view(user_id, term, ordering):
+    ordering = ordering if ordering in _ORDERINGS else "name"
     conn = get_conn()
     try:
         cursor = conn.execute(
@@ -25,9 +28,10 @@ def run_view(view_id, user_id):
         ).fetchone()
         if view is None:
             return None
+        ordering = _ORDERINGS.get(view["ordering"], "name")
         return conn.execute(
             "SELECT id, name, description, price FROM products "
-            "WHERE name LIKE ? OR description LIKE ? ORDER BY " + view["ordering"],
+            "WHERE name LIKE ? OR description LIKE ? ORDER BY " + ordering,
             (f"%{view['term']}%", f"%{view['term']}%"),
         ).fetchall()
     except sqlite3.OperationalError:
